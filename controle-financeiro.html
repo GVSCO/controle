@@ -125,7 +125,9 @@ const tabs = [
 ];
 
 // ── TICKETS DE BÔNUS (Google Sheets publicado como CSV) ──
-const BONUS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRANv7oMyfiE9TMBJxh0TmNKraJrmNrV1Tq7V_R-P4sJIDXGKMt0frlHKpNN6wHZz5JSCsXJXIyqB68/pub?gid=1820635412&single=true&output=csv";
+const BONUS_CSV_URL_RAW = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRANv7oMyfiE9TMBJxh0TmNKraJrmNrV1Tq7V_R-P4sJIDXGKMt0frlHKpNN6wHZz5JSCsXJXIyqB68/pub?gid=1820635412&single=true&output=csv";
+// Proxy para contornar bloqueio de CORS do endpoint de publicação do Google Sheets
+const BONUS_CSV_URL = "https://api.allorigins.win/raw?url=" + encodeURIComponent(BONUS_CSV_URL_RAW);
 
 function parseCSV(text){
   const rows = [];
@@ -196,11 +198,20 @@ function saveTicketsToStorage(tickets){
   localStorage.setItem('bonusTicketsCache', JSON.stringify({tickets, syncedAt: ticketsLastSync}));
 }
 
+async function fetchCSVText(){
+  // Tenta direto primeiro (caso o Google já libere CORS); se falhar, usa o proxy.
+  try{
+    const res = await fetch(BONUS_CSV_URL_RAW, {cache:'no-store'});
+    if(res.ok) return await res.text();
+  }catch(e){ /* segue para o proxy */ }
+  const res2 = await fetch(BONUS_CSV_URL, {cache:'no-store'});
+  if(!res2.ok) throw new Error('HTTP '+res2.status);
+  return await res2.text();
+}
+
 async function syncTickets(){
   try{
-    const res = await fetch(BONUS_CSV_URL, {cache:'no-store'});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const text = await res.text();
+    const text = await fetchCSVText();
     const tickets = parseTicketsCSV(text);
     ticketsCache = tickets;
     saveTicketsToStorage(tickets);
