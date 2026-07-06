@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro — Gustavo</title>
+<style>
+  :root{
+    --bg:#EDE6D6;
+    --panel:#FBF9F4;
+    --ink:#1C2624;
+    --ink-soft:#5B655F;
+    --line:#D8CFB8;
+    --primary:#0B2B33;
+    --primary-soft:#3E5A5F;
+    --good:#3D6B4F;
+    --good-bg:#E3EDE2;
+    --warn:#B8863B;
+    --warn-bg:#F5EBD6;
+    --bad:#A64B3D;
+    --bad-bg:#F3E1DC;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'IBM Plex Sans', -apple-system, sans-serif;
+    --serif: 'Fraunces', Georgia, serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+  .app{max-width:1000px;margin:0 auto;padding:20px 16px 60px;}
+  header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:18px;border-bottom:2px solid var(--primary);padding-bottom:14px;}
+  header h1{font-family:var(--serif);font-weight:700;font-size:28px;margin:0;color:var(--primary);}
+  header .sub{font-family:var(--mono);font-size:12px;color:var(--ink-soft);}
+  nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px;}
+  nav button{font-family:var(--sans);font-weight:500;font-size:13px;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);cursor:pointer;transition:.15s;}
+  nav button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+  nav button:hover:not(.active){border-color:var(--primary-soft);color:var(--primary);}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px;}
+  .card h2{font-family:var(--serif);font-size:19px;margin:0 0 12px;color:var(--primary);}
+  .card h3{font-family:var(--sans);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin:0 0 10px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .stat{background:var(--bg);border-radius:8px;padding:12px 14px;}
+  .stat .label{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em;}
+  .stat .value{font-family:var(--mono);font-size:22px;font-weight:600;margin-top:4px;}
+  .value.good{color:var(--good);} .value.bad{color:var(--bad);} .value.warn{color:var(--warn);}
+  .alert{border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:14px;display:flex;gap:10px;align-items:flex-start;}
+  .alert.bad{background:var(--bad-bg);color:#5c261d;}
+  .alert.warn{background:var(--warn-bg);color:#6b4b1a;}
+  .alert.good{background:var(--good-bg);color:#20402c;}
+  .alert b{display:block;margin-bottom:2px;}
+  .ledger{display:flex;flex-direction:column;gap:6px;}
+  .ledger-row{display:grid;grid-template-columns:60px 1fr 90px 90px 100px;align-items:center;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .ledger-row.head{font-weight:600;color:var(--ink-soft);font-size:11px;text-transform:uppercase;border-bottom:2px solid var(--primary);}
+  .ledger-row .bar{height:20px;border-radius:4px;position:relative;background:var(--line);overflow:hidden;}
+  .ledger-row .bar .fill{position:absolute;top:0;bottom:0;left:0;border-radius:4px;}
+  .num{font-family:var(--mono);text-align:right;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--ink-soft);border-bottom:2px solid var(--primary);padding:6px 8px;}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);}
+  tr:hover td{background:var(--bg);}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;}
+  .tag.fixo{background:var(--warn-bg);color:#6b4b1a;}
+  .tag.pessoal{background:#E4E1EF;color:#3d3866;}
+  .tag.invest{background:var(--good-bg);color:#20402c;}
+  .tag.casal{background:#EFE1E8;color:#6b2e4a;}
+  .note{font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:8px;}
+  .toggle-group{display:flex;gap:6px;margin-bottom:14px;}
+  .toggle-group button{flex:1;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px;font-family:var(--sans);}
+  .toggle-group button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+  .proj-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;}
+  .proj-row.total{font-weight:600;border-top:2px solid var(--primary);border-bottom:none;padding-top:10px;margin-top:4px;}
+  @media (max-width:600px){
+    .ledger-row{grid-template-columns:40px 1fr 70px;}
+    .ledger-row span.hide-mobile{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Controle Financeiro</h1>
+      <div class="sub">Gustavo Silva Costa · Jan–Jun 2026</div>
+    </div>
+    <div class="sub" id="lastUpdate"></div>
+  </header>
+
+  <nav id="nav"></nav>
+  <div id="content"></div>
+</div>
+
+<script>
+// ── DADOS (extraídos dos extratos Santander e contracheques SLB, jan–jun/2026) ──
+const meses = ["Jan","Fev","Mar","Abr","Mai","Jun"];
+
+const salarioLiquido = [14215.58, 25248.58, 10867.78, 24373.25, 14836.45, 16984.96];
+const bonus =          [9705.95, 22275.78, 0,        22684.71, 0,        13509.37];
+const depTransf =      [10448.77, 4684.35, 3713.00, 4800.38, 4600.00, 1300.00]; // majoritariamente Julia
+const outrosCred =     [0.08, 135.46, 0.59, 0.48, 10000.26, 0.26]; // resgates internos, IOF estorno etc (não é renda real)
+const totalCreditos =  [30660.84, 30068.39, 14581.37, 29174.11, 29436.71, 22650.74];
+const totalDebitos =   [20504.23, 22124.13, 29743.11, 26683.85, 33493.17, 26024.47];
+const saldoInicio =    [5417.92, 15574.53, 23518.79, 8357.05, 10847.31, 6790.85];
+const saldoFim =       [15574.53, 23518.79, 8357.05, 10847.31, 6790.85, 3417.12];
+const fatura =         [4835.89, 5993.26, 6301.16, 3525.06, 5543.04, 4108.01];
+const cdbAplicado =    [0, 0, 15000, 0, 10000, 12000];
+const cohab =          [0, 2127.26, 2120.96, 2127.26, 0, 4254.52]; // jun teve 2 cobranças (02/06 e 30/06)
+const saulo =          [780, 0, 390, 600, 1230, 1080]; // pix "compras" com Saulo, aproximado por mês
+
+const netFluxo = totalCreditos.map((c,i)=>c-totalDebitos[i]);
+
+const state = {tab:'dashboard'};
+
+function fmt(v){
+  const neg = v<0;
+  const s = Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return (neg?'-':'')+'R$ '+s;
+}
+
+const tabs = [
+  {id:'dashboard', label:'Dashboard'},
+  {id:'padroes', label:'Padrões & Alertas'},
+  {id:'contracheque', label:'Contracheque'},
+  {id:'bonus', label:'Bônus a Receber'},
+  {id:'projecao', label:'Projeção'},
+  {id:'plano', label:'Plano de Ação'},
+];
+
+// ── TICKETS DE BÔNUS (Google Sheets publicado como CSV) ──
+const BONUS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRANv7oMyfiE9TMBJxh0TmNKraJrmNrV1Tq7V_R-P4sJIDXGKMt0frlHKpNN6wHZz5JSCsXJXIyqB68/pub?gid=1820635412&single=true&output=csv";
+
+function parseCSV(text){
+  const rows = [];
+  let i=0, field='', row=[], inQuotes=false;
+  while(i<text.length){
+    const c = text[i];
+    if(inQuotes){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field+='"'; i+=2; continue; }
+        inQuotes=false; i++; continue;
+      } else { field+=c; i++; continue; }
+    } else {
+      if(c === '"'){ inQuotes=true; i++; continue; }
+      if(c === ','){ row.push(field); field=''; i++; continue; }
+      if(c === '\r'){ i++; continue; }
+      if(c === '\n'){ row.push(field); rows.push(row); row=[]; field=''; i++; continue; }
+      field+=c; i++; continue;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r=>r.length>1 || r[0]!=='');
+}
+
+function brToFloat(s){
+  if(s===undefined || s==='') return 0;
+  return parseFloat(String(s).replace(/\./g,'').replace(',','.')) || 0;
+}
+
+function parseTicketsCSV(text){
+  const rows = parseCSV(text);
+  const header = rows[0].map(h=>h.trim());
+  const idx = name => header.indexOf(name);
+  return rows.slice(1).map(r=>({
+    id: r[idx('ID')],
+    ticket: r[idx('Ticket')],
+    data: r[idx('Data')],
+    servico: r[idx('Serviço')],
+    moedaOriginal: r[idx('Moeda Original')],
+    valorOriginal: brToFloat(r[idx('Valor Original')]),
+    valorBRL: brToFloat(r[idx('Valor BRL')]),
+    pct: brToFloat(r[idx('Minha % (%)')]),
+    meuValorBRL: brToFloat(r[idx('Meu Valor BRL')]),
+    bonusBrutoBRL: brToFloat(r[idx('Bônus Bruto BRL')]),
+    meuBonusBRL: brToFloat(r[idx('Meu Bônus BRL')]),
+    status: (r[idx('Status')]||'pending').trim().toLowerCase(),
+    criadoEm: r[idx('Criado em')],
+  })).filter(t=>t.id);
+}
+
+function isPago(status){
+  return ['paid','pago','recebido','received'].includes(status);
+}
+
+let ticketsCache = null;
+let ticketsLastSync = null;
+
+function loadTicketsFromStorage(){
+  try{
+    const raw = localStorage.getItem('bonusTicketsCache');
+    if(!raw) return null;
+    const parsed = JSON.parse(raw);
+    ticketsLastSync = parsed.syncedAt;
+    return parsed.tickets;
+  }catch(e){ return null; }
+}
+function saveTicketsToStorage(tickets){
+  ticketsLastSync = new Date().toISOString();
+  localStorage.setItem('bonusTicketsCache', JSON.stringify({tickets, syncedAt: ticketsLastSync}));
+}
+
+async function syncTickets(){
+  try{
+    const res = await fetch(BONUS_CSV_URL, {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text = await res.text();
+    const tickets = parseTicketsCSV(text);
+    ticketsCache = tickets;
+    saveTicketsToStorage(tickets);
+    return {ok:true, tickets};
+  }catch(e){
+    const cached = loadTicketsFromStorage();
+    ticketsCache = cached;
+    return {ok:false, error:e.message, tickets: cached||[]};
+  }
+}
+
+function monthKeyFromDate(dateStr){
+  if(!dateStr) return null;
+  const parts = dateStr.split('-');
+  if(parts.length<2) return null;
+  return parts[0]+'-'+parts[1];
+}
+
+function renderNav(){
+  const nav = document.getElementById('nav');
+  nav.innerHTML = '';
+  tabs.forEach(t=>{
+    const b = document.createElement('button');
+    b.textContent = t.label;
+    b.className = state.tab===t.id ? 'active':'';
+    b.onclick = ()=>{state.tab=t.id; render();};
+    nav.appendChild(b);
+  });
+}
+
+function renderDashboard(){
+  const avgSalario = salarioLiquido.reduce((a,b)=>a+b,0)/6;
+  const avgFatura = fatura.reduce((a,b)=>a+b,0)/6;
+  const maxAbs = Math.max(...totalCreditos, ...totalDebitos);
+
+  let ledgerRows = meses.map((m,i)=>{
+    const net = netFluxo[i];
+    const color = net>=0 ? 'var(--good)' : 'var(--bad)';
+    const widthPct = Math.min(100, Math.abs(net)/8000*100);
+    return `<div class="ledger-row">
+      <span><b>${m}</b></span>
+      <div class="bar"><div class="fill" style="width:${widthPct}%;background:${color};"></div></div>
+      <span class="num" style="color:${color}">${fmt(net)}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <h2>Visão geral · 6 meses</h2>
+      <div class="grid">
+        <div class="stat"><div class="label">Salário líquido médio</div><div class="value">${fmt(avgSalario)}</div></div>
+        <div class="stat"><div class="label">Fatura cartão média</div><div class="value warn">${fmt(avgFatura)}</div></div>
+        <div class="stat"><div class="label">Meta de fatura</div><div class="value good">R$ 3.000,00</div></div>
+        <div class="stat"><div class="label">Saldo em conta (30/06)</div><div class="value ${saldoFim[5]<5000?'bad':''}">${fmt(saldoFim[5])}</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Fluxo de caixa mensal (entradas − saídas)</h3>
+      <div class="ledger">
+        <div class="ledger-row head"><span>Mês</span><span></span><span>Líquido</span></div>
+        ${ledgerRows}
+      </div>
+      <div class="note">Março, maio e junho fecharam negativos — mas em março e junho parte do "prejuízo" foi você aplicando R$15k e R$12k em CDB (dinheiro que saiu da conta corrente, não da sua vida financeira). Maio é o único mês realmente deficitário sem contrapartida de investimento.</div>
+    </div>
+
+    <div class="card">
+      <h3>Saldo em conta corrente ao longo do semestre</h3>
+      <table>
+        <tr><th>Mês</th><th>Início</th><th>Fim</th><th>Aplicado em CDB</th></tr>
+        ${meses.map((m,i)=>`<tr><td>${m}</td><td class="num">${fmt(saldoInicio[i])}</td><td class="num">${fmt(saldoFim[i])}</td><td class="num">${cdbAplicado[i]?fmt(cdbAplicado[i]):'—'}</td></tr>`).join('')}
+      </table>
+      <div class="note">O saldo em conta caiu de R$ 15,5 mil (fim de jan) para R$ 3.417 (fim de jun), mesmo com ~R$ 180 mil em CDB de liquidez diária como colchão. Vale decidir se esse ritmo de aplicação é intencional ou se está deixando pouco fôlego para imprevistos.</div>
+    </div>
+  `;
+}
+
+function renderPadroes(){
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <h2>Alertas</h2>
+      <div class="alert bad">
+        <span>⚠️</span>
+        <div><b>Possível cobrança duplicada — COHAB Imobiliária, junho</b>
+        O pagamento de R$ 2.127,26 apareceu duas vezes em junho (dia 02 e dia 30), totalizando R$ 4.254,52. Nos outros meses só aparece uma vez. Vale confirmar com a administradora/banco se é atraso sendo quitado ou erro de cobrança.</div>
+      </div>
+      <div class="alert warn">
+        <span>💳</span>
+        <div><b>Fatura do cartão 68% acima da meta</b>
+        Média de R$ 5.051/mês contra a meta de R$ 3.000. O mês mais alto foi março (R$ 6.301) e o mais controlado foi abril (R$ 3.525) — vale entender o que mudou em abril e repetir.</div>
+      </div>
+      <div class="alert warn">
+        <span>👤</span>
+        <div><b>Renda da Julia deixa de entrar</b>
+        Nos últimos 6 meses, as transferências dela (categoria "Depósitos/Transferências") somaram em média R$ 5.524/mês, chegando a R$ 10.449 em janeiro. Isso preenchia boa parte da folga em meses sem bônus — sem essa entrada, março e maio teriam sido ainda mais apertados.</div>
+      </div>
+      <div class="alert good">
+        <span>📈</span>
+        <div><b>Disciplina de investimento</b>
+        R$ 37 mil aplicados em CDB ao longo do semestre (mar: 15k, mai: 10k, jun: 12k), mesmo em meses de caixa apertado. Isso é ótimo para o patrimônio, mas competindo com a folga do dia a dia — ver seção "Plano de Ação".</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Despesas recorrentes identificadas</h2>
+      <table>
+        <tr><th>Descrição</th><th>Categoria</th><th>Frequência</th><th>Valor típico</th></tr>
+        <tr><td>Fatura cartão Santander</td><td><span class="tag fixo">Fixo</span></td><td>Mensal</td><td class="num">R$ 3.500 – 6.300</td></tr>
+        <tr><td>COHAB Imobiliária</td><td><span class="tag fixo">Fixo</span></td><td>Mensal (irregular)</td><td class="num">R$ 2.127</td></tr>
+        <tr><td>Urbanus Luzia</td><td><span class="tag fixo">Fixo</span></td><td>Bimestral aprox.</td><td class="num">R$ 570 – 645</td></tr>
+        <tr><td>Energisa Sergipe</td><td><span class="tag fixo">Fixo</span></td><td>Mensal (irregular)</td><td class="num">R$ 100 – 400</td></tr>
+        <tr><td>Saulo Cesar Lazaro Oliveira</td><td><span class="tag pessoal">Pessoal</span></td><td>Semanal/quinzenal</td><td class="num">R$ 180 – 540 / transação</td></tr>
+        <tr><td>Plano Médico Bradesco</td><td><span class="tag fixo">Fixo</span></td><td>Mensal</td><td class="num">R$ 33 – 112</td></tr>
+        <tr><td>Mensalidade sindical</td><td><span class="tag fixo">Fixo</span></td><td>Mensal (% sobre bônus)</td><td class="num">R$ 116 – 351</td></tr>
+        <tr><td>Transferências recebidas — Julia</td><td><span class="tag casal">Casal</span></td><td>Semanal</td><td class="num">R$ 300 – 1.300 / transação</td></tr>
+        <tr><td>Aplicações CDB Santander</td><td><span class="tag invest">Investimento</span></td><td>Quando há sobra</td><td class="num">R$ 10.000 – 15.000</td></tr>
+      </table>
+      <div class="note">Saulo, no total do semestre, somou aproximadamente R$ 4.080 — uma média de R$ 680/mês, o que já é mais de 20% da sua meta mensal de gasto no cartão/conta.</div>
+    </div>
+  `;
+}
+
+function renderContracheque(){
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <h2>Contracheque · SLB (Schlumberger)</h2>
+      <table>
+        <tr><th>Mês</th><th>Base</th><th>Bônus</th><th>Líquido</th></tr>
+        ${meses.map((m,i)=>`<tr><td>${m}</td><td class="num">R$ 8.731,04</td><td class="num ${bonus[i]>0?'good':''}">${bonus[i]?fmt(bonus[i]):'—'}</td><td class="num" style="font-weight:600;">${fmt(salarioLiquido[i])}</td></tr>`).join('')}
+      </table>
+      <div class="note">O bônus de rendimento é o que decide se o mês é "bom" ou "ruim": ele varia de R$ 0 (mar, mai) a R$ 22,7 mil (abr). Isso também faz o IRRF disparar nos meses de bônus alto — R$ 8.961 em fevereiro e R$ 8.684 em abril, contra R$ 1.791 em março.</div>
+    </div>
+    <div class="card">
+      <h3>Padrão observado</h3>
+      <div class="proj-row"><span>Meses "com bônus" (fev, abr, jun)</span><span class="num">média R$ 22.202</span></div>
+      <div class="proj-row"><span>Meses "sem bônus" (jan*, mar, mai)</span><span class="num">média R$ 13.306</span></div>
+      <div class="proj-row total"><span>Diferença entre um mês bom e um mês fraco</span><span class="num">R$ 8.896</span></div>
+      <div class="note">*Janeiro teve bônus parcial (R$ 9.706), por isso fica no meio das duas faixas — tratado aqui como "sem bônus grande" para fins de planejamento conservador.</div>
+    </div>
+  `;
+}
+
+function statusTag(s){
+  if(isPago(s)) return '<span class="tag invest">Recebido</span>';
+  if(s==='atrasado' || s==='late') return '<span class="tag" style="background:var(--bad-bg);color:#5c261d;">Atrasado</span>';
+  return '<span class="tag fixo">Pendente</span>';
+}
+
+function renderBonus(loading){
+  const tickets = ticketsCache || loadTicketsFromStorage() || [];
+  const pendentes = tickets.filter(t=>!isPago(t.status));
+  const totalPendente = pendentes.reduce((a,t)=>a+t.meuBonusBRL,0);
+  const totalGeral = tickets.reduce((a,t)=>a+t.meuBonusBRL,0);
+
+  const rows = tickets.slice().sort((a,b)=> (a.data<b.data?1:-1)).map(t=>`
+    <tr>
+      <td style="font-family:var(--mono);font-size:12px;">${t.ticket}</td>
+      <td>${t.servico}</td>
+      <td>${t.data ? new Date(t.data+'T00:00:00').toLocaleDateString('pt-BR') : '—'}</td>
+      <td class="num">${t.moedaOriginal} ${t.valorOriginal.toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
+      <td class="num">${t.pct}%</td>
+      <td class="num" style="font-weight:600;">${fmt(t.meuBonusBRL)}</td>
+      <td>${statusTag(t.status)}</td>
+    </tr>`).join('');
+
+  const syncInfo = ticketsLastSync
+    ? 'Última sincronização: ' + new Date(ticketsLastSync).toLocaleString('pt-BR')
+    : 'Ainda não sincronizado';
+
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <h2>Bônus / Tickets — direto da planilha</h2>
+      <div class="grid" style="margin-bottom:16px;">
+        <div class="stat"><div class="label">Pendente (a receber)</div><div class="value warn">${fmt(totalPendente)}</div></div>
+        <div class="stat"><div class="label">Total na planilha</div><div class="value">${fmt(totalGeral)}</div></div>
+        <div class="stat"><div class="label">Tickets</div><div class="value">${tickets.length}</div></div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <button onclick="handleSync()" id="sync-btn" style="padding:9px 16px;border-radius:6px;border:none;background:var(--primary);color:#fff;cursor:pointer;font-weight:500;">${loading?'Sincronizando…':'🔄 Atualizar da planilha'}</button>
+        <span class="note" style="margin:0;">${syncInfo}</span>
+      </div>
+
+      ${tickets.length ? `
+      <table>
+        <tr><th>Ticket</th><th>Serviço</th><th>Data</th><th>Valor original</th><th>%</th><th>Meu bônus (BRL)</th><th>Status</th></tr>
+        ${rows}
+      </table>
+      ` : `<div class="note">Nenhum dado carregado ainda. Clique em "Atualizar da planilha".</div>`}
+      <div class="note">Os dados vêm direto da sua planilha do Google Sheets publicada como CSV. Fica em cache no navegador (localStorage) para funcionar offline, com a data da última sincronização exibida acima.</div>
+    </div>
+  `;
+}
+
+async function handleSync(){
+  renderBonus(true);
+  const result = await syncTickets();
+  renderBonus(false);
+  if(!result.ok){
+    document.getElementById('content').insertAdjacentHTML('afterbegin', `<div class="alert bad"><span>⚠️</span><div><b>Falha ao sincronizar</b> Não consegui buscar a planilha agora (${result.error}). Mostrando os últimos dados salvos localmente.</div></div>`);
+  }
+}
+
+function renderProjecao(){
+  const avgFixos = fatura.reduce((a,b)=>a+b,0)/6 + 2127 + 300 /*energia média*/ + 70 /*plano medico média*/ + 680 /*saulo*/;
+  const semBonus = 8840; // pior líquido observado (mai, pagamento isolado)
+  const comBonus = 22202; // média dos meses com bônus
+
+  // cruzamento com tickets de bônus pendentes, agrupado por mês previsto
+  const tickets = (ticketsCache || loadTicketsFromStorage() || []).filter(t=>!isPago(t.status) && t.data);
+  const byMonth = {};
+  tickets.forEach(t=>{
+    const k = monthKeyFromDate(t.data);
+    byMonth[k] = (byMonth[k]||0) + t.meuBonusBRL;
+  });
+  const monthKeys = Object.keys(byMonth).sort();
+  const monthLabel = k=>{
+    const [y,m] = k.split('-');
+    return new Date(y, m-1, 1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  };
+
+  const totalPendenteGeral = tickets.reduce((a,t)=>a+t.meuBonusBRL,0);
+
+  let ticketRows = monthKeys.map(k=>{
+    const bonusPrevisto = byMonth[k];
+    const sobraComBonusTicket = semBonus + bonusPrevisto - avgFixos;
+    return `<tr>
+      <td style="text-transform:capitalize;">${monthLabel(k)}</td>
+      <td class="num warn">${fmt(bonusPrevisto)}</td>
+      <td class="num ${sobraComBonusTicket>=0?'good':'bad'}">${fmt(sobraComBonusTicket)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <h2>Projeção de caixa — próximos meses</h2>
+      <div class="note" style="margin-top:0;margin-bottom:14px;">Cruzando os tickets <b>pendentes</b> da planilha (total: ${fmt(totalPendenteGeral)}) com sua base de gastos fixos (~${fmt(avgFixos)}/mês) e o salário-base sem bônus (${fmt(semBonus)}).</div>
+      <div class="alert warn" style="margin-bottom:16px;">
+        <span>⏱️</span>
+        <div><b>Atenção ao "Data" da planilha</b>
+        A coluna "Data" registra quando o serviço (gun/log) foi executado, não quando o bônus efetivamente cai na conta. Historicamente esse bônus leva 1–2 meses para aparecer no contracheque como "Bônus de rendimento". Trate os meses abaixo como referência de quando o trabalho foi feito, não como data de pagamento exata.</div>
+      </div>
+      ${monthKeys.length ? `
+        <table>
+          <tr><th>Mês do serviço</th><th>Bônus pendente gerado</th><th>Sobra estimada (se pago naquele mês)</th></tr>
+          ${ticketRows}
+        </table>
+      ` : `<div class="note">Nenhum ticket pendente com data cadastrado ainda. Sincronize a planilha na aba "Bônus a Receber".</div>`}
+    </div>
+
+    <div class="card">
+      <h2>Cenários gerais — sem as transferências da Julia</h2>
+      <div class="note" style="margin-top:0;margin-bottom:14px;">A Julia contribuía em média R$ 5.524/mês em transferências. Sem essa entrada, sua margem passa a depender só do salário SLB (+ bônus/tickets) e das outras rendas (E&G Market, SaaS).</div>
+
+      <h3>Cenário 1 — Mês sem bônus (o mais apertado, ex: maio)</h3>
+      <div class="proj-row"><span>Salário líquido</span><span class="num">${fmt(semBonus)}</span></div>
+      <div class="proj-row"><span>(−) Fatura cartão (média)</span><span class="num bad">-${fmt(fatura.reduce((a,b)=>a+b,0)/6)}</span></div>
+      <div class="proj-row"><span>(−) COHAB / imobiliário</span><span class="num bad">-R$ 2.127,00</span></div>
+      <div class="proj-row"><span>(−) Energia + plano médico</span><span class="num bad">-R$ 370,00</span></div>
+      <div class="proj-row"><span>(−) Saulo (média)</span><span class="num bad">-R$ 680,00</span></div>
+      <div class="proj-row total"><span>Sobra estimada</span><span class="num bad">${fmt(semBonus - avgFixos)}</span></div>
+
+      <h3 style="margin-top:20px;">Cenário 2 — Mês com bônus (média dos meses bons)</h3>
+      <div class="proj-row"><span>Salário líquido</span><span class="num">${fmt(comBonus)}</span></div>
+      <div class="proj-row"><span>(−) Fixos + Saulo (mesmos valores acima)</span><span class="num bad">-${fmt(avgFixos)}</span></div>
+      <div class="proj-row total"><span>Sobra estimada</span><span class="num good">${fmt(comBonus - avgFixos)}</span></div>
+
+      <div class="alert bad" style="margin-top:16px;">
+        <span>⚠️</span>
+        <div><b>Ponto de atenção real</b>
+        Em um mês sem bônus e sem a Julia, seus gastos fixos sozinhos (~${fmt(avgFixos)}) já superam o salário líquido mais baixo observado (${fmt(semBonus)}). Confira a aba "Bônus a Receber" para ver exatamente quais tickets pendentes cobrem essa diferença.</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPlano(){
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <h2>Plano de ação sugerido</h2>
+      <table>
+        <tr><th>#</th><th>Ação</th><th>Impacto estimado/mês</th></tr>
+        <tr><td>1</td><td>Confirmar e, se indevida, contestar a cobrança duplicada da COHAB em junho</td><td class="num good">+R$ 2.127 (pontual)</td></tr>
+        <tr><td>2</td><td>Trazer a fatura do cartão da média de R$ 5.051 para a meta de R$ 3.000</td><td class="num good">+R$ 2.051</td></tr>
+        <tr><td>3</td><td>Definir um teto mensal consciente para o gasto com Saulo, em vez de deixar variável</td><td class="num good">até +R$ 300</td></tr>
+        <tr><td>4</td><td>Nos meses sem bônus, pausar novos aportes em CDB e priorizar colchão em conta corrente</td><td class="num good">+R$ 8.000–15.000 (pontual)</td></tr>
+        <tr><td>5</td><td>Reavaliar orçamento do casal agora que a Julia não vai mais contribuir com PIX regulares</td><td class="num warn">planejamento</td></tr>
+      </table>
+      <div class="note">Com as ações 1–3, sua sobra em mês fraco passaria de negativa para próxima de zero mesmo sem a renda da Julia — e em mês de bônus, a folga sobe para perto de R$ 13.000, que pode ir para reserva de emergência líquida (já que boa parte dos R$ 180 mil está em CDB, mas concentrado em poucos resgates).</div>
+    </div>
+    <div class="card">
+      <h3>Próximo passo</h3>
+      <div class="note" style="margin-top:0;">Me manda os próximos extratos e contracheques (julho em diante) que eu atualizo esse painel e comparo com essa linha de base. Também posso montar isso como página hospedada (GitHub Pages) se quiser acesso rápido pelo celular.</div>
+    </div>
+  `;
+}
+
+function render(){
+  renderNav();
+  if(state.tab==='dashboard') renderDashboard();
+  else if(state.tab==='padroes') renderPadroes();
+  else if(state.tab==='contracheque') renderContracheque();
+  else if(state.tab==='bonus') renderBonus();
+  else if(state.tab==='projecao') renderProjecao();
+  else if(state.tab==='plano') renderPlano();
+  document.getElementById('lastUpdate').textContent = 'Atualizado com dados até 30/06/2026';
+}
+
+render();
+
+// Sincroniza a planilha em segundo plano ao abrir o app
+loadTicketsFromStorage();
+syncTickets().then(()=>{
+  if(state.tab==='bonus' || state.tab==='projecao') render();
+});
+</script>
+</body>
+</html>
